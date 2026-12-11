@@ -23,7 +23,7 @@ jobs:
       - name: Csomagolás EXE fájlba
         run: |
           npm install --no-save --legacy-peer-deps electron electron-builder
-          npx electron-builder --win portable --config.main=electron.cjs --config.files="dist/**/*" --config.files="electron.cjs"
+          npx electron-builder --win portable --publish never --config.files="dist/**/*" --config.files="electron.cjs"
 
       - name: Kész EXE feltöltése
         uses: actions/upload-artifact@v4
