@@ -1,7 +1,10 @@
 {
-  "name": "react-example",
   "private": true,
+  "name": "ai-studio-app",
   "version": "0.0.0",
+  "description": "My Game",
+  "author": "Player",
+  "main": "electron.cjs",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
