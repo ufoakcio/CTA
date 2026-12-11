@@ -1,0 +1,143 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Cross-device player account and character customization profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication user UID."
+        },
+        "loginUsername": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "description": "Immutable login username used for cross-device sign-in."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16,
+          "description": "Editable in-game character display name."
+        },
+        "color": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Selected hex color for the player's 3D character."
+        },
+        "style": {
+          "type": "string",
+          "enum": ["jacket", "vest", "hoodie", "suit"],
+          "description": "Selected 3D character outfit style."
+        },
+        "totalScore": {
+          "type": "integer",
+          "description": "Cumulative cash earned across multiplayer rounds."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest single-round score achieved by the player."
+        },
+        "gamesPlayed": {
+          "type": "integer",
+          "description": "Total completed rounds played."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "loginUsername",
+        "displayName",
+        "color",
+        "style",
+        "totalScore",
+        "bestScore",
+        "gamesPlayed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomWorldDoc": {
+      "title": "CustomWorldDoc",
+      "description": "Player-created custom city layout saved under their account.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Custom world document identifier."
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 28,
+          "description": "Player-chosen custom world name."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["budapest", "downtown", "coast", "harbor"],
+          "description": "Visual theme preset for the custom world."
+        },
+        "worldJson": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24000,
+          "description": "Serialized JSON payload of buildings, props, plaza, river, and spawns."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the custom world was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last custom world update."
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "name",
+        "theme",
+        "worldJson",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private cross-device player account profiles keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/worlds/{worldId}": {
+      "schema": { "$ref": "#/entities/CustomWorldDoc" },
+      "description": "Custom worlds created and saved by each player."
+    }
+  }
+}

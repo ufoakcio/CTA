@@ -1,0 +1,193 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'loginUsername',
+        'displayName',
+        'color',
+        'style',
+        'totalScore',
+        'bestScore',
+        'gamesPlayed',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'loginUsername',
+        'displayName',
+        'color',
+        'style',
+        'totalScore',
+        'bestScore',
+        'gamesPlayed',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.uid is string
+      && data.uid == userId
+      && isValidId(data.uid)
+      && data.loginUsername is string
+      && data.loginUsername.size() >= 2
+      && data.loginUsername.size() <= 20
+      && data.displayName is string
+      && data.displayName.size() >= 2
+      && data.displayName.size() <= 16
+      && data.color is string
+      && data.color.size() == 7
+      && data.color.matches('^#[0-9a-fA-F]{6}$')
+      && data.style is string
+      && data.style.size() >= 4
+      && data.style.size() <= 10
+      && data.style in ['jacket', 'vest', 'hoodie', 'suit']
+      && data.totalScore is int
+      && data.totalScore >= 0
+      && data.totalScore <= 100000000
+      && data.bestScore is int
+      && data.bestScore >= 0
+      && data.bestScore <= 10000000
+      && data.gamesPlayed is int
+      && data.gamesPlayed >= 0
+      && data.gamesPlayed <= 1000000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().totalScore == 0
+        && incoming().bestScore == 0
+        && incoming().gamesPlayed == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().loginUsername == existing().loginUsername
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'color',
+            'style',
+            'updatedAt'
+          ])
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalScore',
+              'bestScore',
+              'gamesPlayed',
+              'updatedAt'
+            ])
+            && incoming().totalScore >= existing().totalScore
+            && incoming().bestScore >= existing().bestScore
+            && incoming().gamesPlayed >= existing().gamesPlayed
+          )
+        );
+
+      allow delete: if false;
+
+      match /worlds/{worldId} {
+        function isValidCustomWorld(data) {
+          return data.keys().hasAll([
+            'id',
+            'ownerUid',
+            'name',
+            'theme',
+            'worldJson',
+            'createdAt',
+            'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'id',
+            'ownerUid',
+            'name',
+            'theme',
+            'worldJson',
+            'createdAt',
+            'updatedAt'
+          ])
+          && data.id is string
+          && data.id == worldId
+          && data.id.size() >= 1
+          && data.id.size() <= 32
+          && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+          && data.ownerUid is string
+          && data.ownerUid == userId
+          && isValidId(data.ownerUid)
+          && data.name is string
+          && data.name.size() >= 2
+          && data.name.size() <= 28
+          && data.theme is string
+          && data.theme in ['budapest', 'downtown', 'coast', 'harbor']
+          && data.worldJson is string
+          && data.worldJson.size() >= 2
+          && data.worldJson.size() <= 24000
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+        }
+
+        allow get: if isValidId(userId) && isValidId(worldId) && isOwner(userId);
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && request.query.limit != null
+          && request.query.limit <= 30;
+
+        allow create: if isValidId(userId)
+          && isValidId(worldId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidCustomWorld(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId)
+          && isValidId(worldId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidCustomWorld(incoming())
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+
+        allow delete: if isValidId(userId) && isValidId(worldId) && isOwner(userId);
+      }
+    }
+  }
+}

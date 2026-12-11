@@ -1,0 +1,6 @@
+{
+  "name": "Szikra Aréna",
+  "description": "Valós idejű többjátékos aréna játék egyedi felhasználónévvel, szobákkal és élő ranglistával.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
