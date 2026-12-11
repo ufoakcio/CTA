@@ -1,0 +1,32 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Kód letöltése
+        uses: actions/checkout@v4
+
+      - name: Node.js beállítása
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Függőségek telepítése és webes build
+        run: |
+          npm install --legacy-peer-deps
+          npm run build -- --base=./
+
+      - name: Csomagolás EXE fájlba
+        run: |
+          npm install --no-save --legacy-peer-deps electron electron-builder
+          npx electron-builder --win portable --config.main=electron.cjs --config.files="dist/**/*" --config.files="electron.cjs"
+
+      - name: Kész EXE feltöltése
+        uses: actions/upload-artifact@v4
+        with:
+          name: Jatek-Windows-EXE
+          path: dist/*.exe
